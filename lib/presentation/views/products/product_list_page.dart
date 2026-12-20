@@ -132,7 +132,7 @@ class _ProductGrid extends StatelessWidget {
           title: '예약 가능한 상품이 없습니다',
           message: '선택한 조건에 맞는 수확 상품이 없습니다. 다른 품종을 선택하거나 잠시 후 다시 확인해주세요.',
           actionLabel: '전체 상품 보기',
-          onAction: () => viewModel.selectVariety(viewModel.varieties.first),
+          onAction: viewModel.resetFilters,
         ),
       );
     }
@@ -395,6 +395,57 @@ class _FilterBar extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    key: ValueKey(viewModel.filterResetVersion),
+                    initialValue: viewModel.searchQuery,
+                    onChanged: viewModel.setSearchQuery,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.search),
+                      labelText: '상품 · 농가 · 지역 검색',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      FilterChip(
+                        label: const Text('예약 가능만'),
+                        selected: viewModel.reservableOnly,
+                        onSelected: viewModel.setReservableOnly,
+                      ),
+                      DropdownButton<String>(
+                        value: viewModel.sortOrder,
+                        items: const ['기본순', '가격 낮은순', '가격 높은순', '예약 가능 수량순']
+                            .map((value) => DropdownMenuItem(value: value, child: Text(value)))
+                            .toList(),
+                        onChanged: (value) {
+                          if (value != null) viewModel.setSortOrder(value);
+                        },
+                      ),
+                      TextButton.icon(
+                        onPressed: viewModel.resetFilters,
+                        icon: const Icon(Icons.restart_alt),
+                        label: const Text('초기화'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text('검색 결과 ${viewModel.filteredProducts.length}개 / 전체 ${viewModel.products.length}개',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 8,
