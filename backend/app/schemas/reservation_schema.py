@@ -1,15 +1,22 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ReservationItemRequest(BaseModel):
-    slot_id: int = Field(json_schema_extra={"example": 1})
-    package_count: int = Field(json_schema_extra={"example": 2})
+    slot_id: int = Field(gt=0, strict=True, json_schema_extra={"example": 1})
+    package_count: int = Field(gt=0, strict=True, json_schema_extra={"example": 2})
 
 
 class ReservationPreviewRequest(BaseModel):
-    items: list[ReservationItemRequest]
+    items: list[ReservationItemRequest] = Field(min_length=1)
+
+    @field_validator("items")
+    @classmethod
+    def unique_slots(cls, items):
+        if len({item.slot_id for item in items}) != len(items):
+            raise ValueError("Each harvest slot must appear only once")
+        return items
 
     model_config = ConfigDict(
         json_schema_extra={

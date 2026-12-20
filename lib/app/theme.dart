@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 ThemeData buildHarvestTheme() {
-  const primaryGreen = Color(0xFF2F6F4E);
-  const warmYellow = Color(0xFFF2B84B);
-  const surface = Color(0xFFF7F8F3);
+  const primaryGreen = Color(0xFF426C3D);
+  const warmYellow = Color(0xFFB58D4A);
+  const surface = Color(0xFFF9F7F0);
 
   final colorScheme = ColorScheme.fromSeed(
     seedColor: primaryGreen,
@@ -37,19 +37,19 @@ ThemeData buildHarvestTheme() {
       color: Colors.white,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
         side: const BorderSide(color: Color(0x10000000)),
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       ),
     ),
