@@ -14,11 +14,19 @@ class ProductListViewModel extends ChangeNotifier {
   String? _errorMessage;
   String _selectedVariety = '전체';
   List<ProductModel> _products = const [];
+  String _query = '';
+  bool _reservableOnly = false;
+  String _sortOrder = '기본순';
+  int _filterResetVersion = 0;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String get selectedVariety => _selectedVariety;
   List<ProductModel> get products => _products;
+  String get searchQuery => _query;
+  bool get reservableOnly => _reservableOnly;
+  String get sortOrder => _sortOrder;
+  int get filterResetVersion => _filterResetVersion;
 
   List<String> get varieties {
     final values = _products.map((product) => product.variety).toSet().toList()
@@ -27,13 +35,21 @@ class ProductListViewModel extends ChangeNotifier {
   }
 
   List<ProductModel> get filteredProducts {
-    if (_selectedVariety == '전체') {
-      return _products;
+    final query = _query.trim().toLowerCase();
+    final result = _products.where((product) {
+      final varietyMatches = _selectedVariety == '전체' || product.variety == _selectedVariety;
+      final searchMatches = [product.name, product.farmName, product.farmRegion, product.variety]
+          .any((value) => value.toLowerCase().contains(query));
+      return varietyMatches && searchMatches && (!_reservableOnly || product.isReservable);
+    }).toList();
+    if (_sortOrder == '가격 낮은순') {
+      result.sort((a, b) => a.price.compareTo(b.price));
+    } else if (_sortOrder == '가격 높은순') {
+      result.sort((a, b) => b.price.compareTo(a.price));
+    } else if (_sortOrder == '예약 가능 수량순') {
+      result.sort((a, b) => b.availableKg.compareTo(a.availableKg));
     }
-
-    return _products
-        .where((product) => product.variety == _selectedVariety)
-        .toList(growable: false);
+    return result;
   }
 
   int get openSlotCount =>
@@ -56,6 +72,30 @@ class ProductListViewModel extends ChangeNotifier {
     }
 
     _isLoading = false;
+    notifyListeners();
+  }
+
+  void setSearchQuery(String value) {
+    _query = value;
+    notifyListeners();
+  }
+
+  void setReservableOnly(bool value) {
+    _reservableOnly = value;
+    notifyListeners();
+  }
+
+  void setSortOrder(String value) {
+    _sortOrder = value;
+    notifyListeners();
+  }
+
+  void resetFilters() {
+    _query = '';
+    _reservableOnly = false;
+    _sortOrder = '기본순';
+    _selectedVariety = '전체';
+    _filterResetVersion++;
     notifyListeners();
   }
 
