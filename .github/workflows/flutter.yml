@@ -2,7 +2,7 @@ name: Flutter
 on:
   pull_request:
   push:
-    branches: [feat/multi-produce]
+    branches: [main]
 permissions:
   contents: read
 jobs:
