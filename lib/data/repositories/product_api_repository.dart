@@ -1,4 +1,5 @@
 import '../../core/api/api_client.dart';
+import '../../core/utils/produce_mapper.dart';
 import '../models/harvest_slot_model.dart';
 import '../models/product_model.dart';
 import 'repository_contracts.dart';
@@ -92,7 +93,8 @@ class ProductApiRepository implements ProductRepositoryContract {
       farmDescription: _farmString(json, 'farm_description'),
       deliveryPolicy: _farmString(json, 'delivery_policy'),
       returnPolicy: _farmString(json, 'return_policy'),
-      variety: _varietyName(json['variety']),
+      produce: _produce(json),
+      variety: varietyName(json['variety'], produce: _produce(json)),
       packageUnitKg: _asDouble(json['package_unit_kg']),
       price:
           firstSlot?.confirmedPrice ??
@@ -102,6 +104,7 @@ class ProductApiRepository implements ProductRepositoryContract {
       availableKg: firstSlot?.availableKg ?? _asDouble(json['available_kg']),
       imageUrl: _imageUrl(
         json['image_url'] ?? _farmValue(json, 'farm_image_url'),
+        produce: _produce(json),
       ),
       productDescription: json['product_description']?.toString().trim() ?? '',
       openSlotCount: firstSlot == null
@@ -128,44 +131,21 @@ class ProductApiRepository implements ProductRepositoryContract {
     );
   }
 
+  String _produce(Map<String, dynamic> json) => produceName(
+    json['fruit_type'],
+    productName: json['product_name']?.toString() ?? '',
+  );
+
   String _productName(Map<String, dynamic> json) {
-    final name = json['product_name']?.toString() ?? '예약 사과';
+    final name = json['product_name']?.toString() ?? '';
     final displayName = name.replaceAll(RegExp(r'\s*\d+(\.\d+)?kg'), '').trim();
-    final variety = _varietyName(json['variety']);
-    final fruit = _fruitName(json['fruit_type'], displayName);
+    final produce = _produce(json);
+    final variety = varietyName(json['variety'], produce: produce);
 
-    if (variety == '부사' || variety == '양광') {
-      return '$variety 사과';
+    if (produce.isEmpty) {
+      return displayName.isEmpty ? '예약 상품' : displayName;
     }
-
-    if (variety.isNotEmpty && fruit.isNotEmpty) {
-      return '$variety $fruit';
-    }
-
-    return displayName.isEmpty ? '예약 사과' : displayName;
-  }
-
-  String _varietyName(Object? value) {
-    final raw = value?.toString().trim();
-    return switch (raw?.toLowerCase()) {
-      'fuji' => '부사',
-      'yanggwang' || 'yangkwang' => '양광',
-      'shingo' => '양광',
-      '신고' => '양광',
-      null || '' => '사과',
-      _ => raw!,
-    };
-  }
-
-  String _fruitName(Object? fruitType, String displayName) {
-    final raw = fruitType?.toString().trim().toLowerCase();
-    return switch (raw) {
-      'apple' => '사과',
-      'pear' => '배',
-      _ when displayName.contains('사과') => '사과',
-      _ when displayName.contains('배') => '배',
-      _ => '',
-    };
+    return variety.contains(produce) ? variety : '$variety $produce';
   }
 
   String _dateLabel(Object? value) {
@@ -181,9 +161,13 @@ class ProductApiRepository implements ProductRepositoryContract {
     return '${date.month.toString().padLeft(2, '0')}.${date.day.toString().padLeft(2, '0')}';
   }
 
-  String _imageUrl(Object? value) {
+  String _imageUrl(Object? value, {required String produce}) {
     final url = value?.toString();
     if (url == null || url.isEmpty) {
+      // 사진이 없는 배나 복숭아에 사과 사진을 보여 주지 않는다.
+      if (produce != '사과') {
+        return '';
+      }
       return 'https://images.unsplash.com/photo-1570913149827-d2ac84ab3f9a?auto=format&fit=crop&w=900&q=80';
     }
     return _mediaUrl(url);

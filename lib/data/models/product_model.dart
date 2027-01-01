@@ -10,6 +10,7 @@ class ProductModel {
     required this.harvestEndLabel,
     required this.availableKg,
     required this.imageUrl,
+    this.produce = '',
     this.productDescription = '',
     this.farmRegion = '',
     this.farmAddress = '',
@@ -24,6 +25,9 @@ class ProductModel {
   final String name;
   final String farmName;
   final String variety;
+
+  /// 작물 이름(사과, 배 등). 알 수 없으면 빈 값이다.
+  final String produce;
   final double packageUnitKg;
   final int price;
   final String harvestStartLabel;

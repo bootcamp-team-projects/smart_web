@@ -8,7 +8,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Harvest Slot'), findsOneWidget);
-    expect(find.text('수확일이 확정된 사과만 예약하세요'), findsOneWidget);
+    expect(find.text('수확일이 확정된 상품만 예약하세요'), findsOneWidget);
     expect(find.text('예약 상품 보기'), findsOneWidget);
   });
 
@@ -127,7 +127,7 @@ void main() {
     await tester.tap(loginButtons);
     await tester.pumpAndSettle();
 
-    expect(find.text('수확일이 확정된 사과만 예약하세요'), findsOneWidget);
+    expect(find.text('수확일이 확정된 상품만 예약하세요'), findsOneWidget);
   });
 
   testWidgets('내 주문 목록에서 주문 상세로 이동한다', (WidgetTester tester) async {
@@ -422,6 +422,6 @@ void main() {
     await tester.tap(submitButton);
     await tester.pumpAndSettle();
 
-    expect(find.text('수확일이 확정된 사과만 예약하세요'), findsOneWidget);
+    expect(find.text('수확일이 확정된 상품만 예약하세요'), findsOneWidget);
   });
 }

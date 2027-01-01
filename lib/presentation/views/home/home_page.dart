@@ -609,7 +609,7 @@ class _HeroSection extends StatelessWidget {
                     ),
                     SizedBox(height: isWide ? 10 : 8),
                     Text(
-                      '수확일이 확정된 사과만 예약하세요',
+                      '수확일이 확정된 상품만 예약하세요',
                       style: Theme.of(context).textTheme.headlineLarge
                           ?.copyWith(
                             fontWeight: FontWeight.w900,
@@ -798,7 +798,7 @@ class _HeroImageSliderState extends State<_HeroImageSlider> {
     _HeroSlide(
       imageUrl:
           'https://images.unsplash.com/photo-1570913149827-d2ac84ab3f9a?auto=format&fit=crop&w=1300&q=80',
-      title: '수확일이 확정된 사과만 예약하세요',
+      title: '수확일이 확정된 상품만 예약하세요',
       description: '농가가 확정한 수확 예정 범위와 잔여 수량을 확인합니다.',
       badgeTitle: '10.12-10.18',
       badgeDescription: '문경 햇살 농장 양광 사과 수확 예정',
@@ -807,7 +807,7 @@ class _HeroImageSliderState extends State<_HeroImageSlider> {
       imageUrl:
           'https://images.unsplash.com/photo-1568702846914-96b305d2aaeb?auto=format&fit=crop&w=1300&q=80',
       title: '수확 후 선별하여 순차 배송',
-      description: '예약한 수확 슬롯에 맞춰 신선한 사과를 받아보세요.',
+      description: '예약한 수확 슬롯에 맞춰 신선한 과일과 채소를 받아보세요.',
       badgeTitle: '선별 후 배송',
       badgeDescription: '수확한 상품부터 순차적으로 출고합니다.',
     ),
@@ -1226,7 +1226,7 @@ class _ParallaxTrustSection extends StatelessWidget {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          '농가가 확정한 수확 예정 범위와 잔여 수량을 기준으로 신선한 사과를 예약하고 배송 상태까지 확인하세요.',
+                          '농가가 확정한 수확 예정 범위와 잔여 수량을 기준으로 신선한 과일과 채소를 예약하고 배송 상태까지 확인하세요.',
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.titleMedium
                               ?.copyWith(
@@ -1498,16 +1498,37 @@ class _VarietySection extends StatelessWidget {
   Widget build(BuildContext context) {
     const varieties = [
       _VarietyInfo(
-        name: '양광',
+        name: '양광 사과',
         tag: '산뜻한 단맛과 선명한 향',
         description: '과즙이 풍부하고 산뜻한 단맛이 살아 있어 선물용과 가정용으로 두루 즐기기 좋습니다.',
         color: Color(0xFFE6483D),
       ),
       _VarietyInfo(
-        name: '부사',
+        name: '부사 사과',
         tag: '단단하고 오래 가는 사과',
         description: '아삭한 식감과 안정적인 단맛이 좋아 가정용으로 오래 두고 먹기 좋습니다.',
         color: Color(0xFFC93845),
+      ),
+      _VarietyInfo(
+        name: '신고 배',
+        tag: '시원하고 넉넉한 과즙',
+        description: '과육이 연하고 과즙이 많아 차갑게 해서 먹기 좋습니다.',
+        color: Color(0xFF8A6A16),
+        icon: Icons.eco_outlined,
+      ),
+      _VarietyInfo(
+        name: '백도 복숭아',
+        tag: '부드러운 과육과 진한 향',
+        description: '쉽게 눌리고 물러지므로 받은 뒤 빨리 먹는 것이 좋습니다.',
+        color: Color(0xFFB4506A),
+        icon: Icons.eco_outlined,
+      ),
+      _VarietyInfo(
+        name: '대추방울토마토',
+        tag: '한입 크기의 채소',
+        description: '씻어서 바로 먹거나 샐러드와 도시락에 넣기 좋습니다.',
+        color: Color(0xFFB5402A),
+        icon: Icons.eco_outlined,
       ),
     ];
 
@@ -1553,7 +1574,7 @@ class _VarietySection extends StatelessWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 760),
                     child: Text(
-                      '같은 사과라도 품종마다 식감, 향, 보관성, 산미가 다릅니다. 원하는 맛에 맞춰 수확 슬롯을 선택해보세요.',
+                      '작물과 품종마다 식감, 향, 보관성, 산미가 다릅니다. 원하는 맛에 맞춰 수확 슬롯을 선택해보세요.',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: const Color(0xFF5F6C62),
                         height: 1.5,
@@ -1597,12 +1618,14 @@ class _VarietyInfo {
     required this.tag,
     required this.description,
     required this.color,
+    this.icon = Icons.apple,
   });
 
   final String name;
   final String tag;
   final String description;
   final Color color;
+  final IconData icon;
 }
 
 class _VarietyCard extends StatelessWidget {
@@ -1630,7 +1653,7 @@ class _VarietyCard extends StatelessWidget {
                 color: variety.color.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: Icon(Icons.apple, color: variety.color),
+              child: Icon(variety.icon, color: variety.color),
             ),
             const SizedBox(height: 12),
             Text(
@@ -2100,7 +2123,7 @@ class _ProcessSection extends StatelessWidget {
       _ProcessStep(
         icon: Icons.agriculture_outlined,
         title: '수확과 선별',
-        description: '농가 확인 후 수확한 사과를 선별합니다.',
+        description: '농가 확인 후 수확한 상품을 선별합니다.',
       ),
       _ProcessStep(
         icon: Icons.local_shipping_outlined,
@@ -2453,7 +2476,7 @@ class _CleanSupportFooter extends StatelessWidget {
             builder: (context, constraints) {
               final isWide = constraints.maxWidth >= 760;
               final company = Text(
-                '상호: Harvest Slot | 수확 슬롯 기반 사과 예약 서비스\n'
+                '상호: Harvest Slot | 수확 슬롯 기반 과일·채소 예약 서비스\n'
                 'E-MAIL: support@harvestslot.kr | Copyright Harvest Slot. All Rights Reserved.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   height: 1.6,
@@ -2833,7 +2856,7 @@ class _SupportFooter extends StatelessWidget {
               final isWide = constraints.maxWidth >= 760;
               final company = Text(
                 '상호: Harvest Slot | E-MAIL: support@harvestslot.kr\n'
-                '수확 슬롯 기반 사과 예약 서비스 | Copyright Harvest Slot. All Rights Reserved.',
+                '수확 슬롯 기반 과일·채소 예약 서비스 | Copyright Harvest Slot. All Rights Reserved.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   height: 1.6,
                   color: const Color(0xFF5F6C62),

@@ -372,7 +372,7 @@ class _CheckoutSummary extends StatelessWidget {
               ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 16),
-            _SummaryRow(label: '상품', value: '사과 ${viewModel.items.length}종'),
+            _SummaryRow(label: '상품', value: '${viewModel.items.length}종'),
             const SizedBox(height: 10),
             const _SummaryRow(label: '배송비', value: '무료'),
             const SizedBox(height: 10),

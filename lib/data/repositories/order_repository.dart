@@ -158,9 +158,6 @@ class OrderRepository implements OrderRepositoryContract {
     if (displayName == '예약 사과') {
       return '부사 사과';
     }
-    if (displayName == '예약 배') {
-      return '양광 사과';
-    }
     if (displayName.startsWith('예약 ')) {
       return displayName.replaceFirst('예약 ', '');
     }
