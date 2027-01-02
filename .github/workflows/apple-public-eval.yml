@@ -1,0 +1,165 @@
+name: Public apple photo proxy benchmark
+on:
+  push:
+    branches: [codex/apple-model-smoke-test]
+    paths: [.github/workflows/apple-public-eval.yml]
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install free CPU dependencies
+        run: |
+          python -m pip install --disable-pip-version-check "numpy<2" pillow requests
+          python -m pip install --disable-pip-version-check torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install --disable-pip-version-check transformers==4.49.0 safetensors
+      - name: Acquire labeled photos and evaluate
+        run: |
+          python - <<'PY'
+          import hashlib, importlib.util, json, pathlib, urllib.request
+          import torch, torchvision
+          from PIL import Image, ImageDraw
+          root = pathlib.Path('/tmp/harvest-smoke')
+          models = root/'models'
+          models.mkdir(parents=True, exist_ok=True)
+          dl = '08cedfbefd74b5f9863f2ca1fb79661dcde0d5d4'
+          web = 'c1b34494fb23e1b7756f1c9823e63a42764102aa'
+          names = ['apple_view_top_middle_side_balanced_resnet18_best.pt','apple_top_grade_resnet18_best.pt','apple_middle_grade_resnet18_best.pt','apple_side_grade_resnet18_best.pt']
+          def fetch(url, path):
+              with urllib.request.urlopen(url, timeout=120) as r, path.open('wb') as f:
+                  while chunk := r.read(1024*1024):
+                      f.write(chunk)
+          for name in names:
+              path = models/name
+              suffix = 'models/apple_balanced/'+name
+              raw = f'https://raw.githubusercontent.com/bootcamp-team-projects/smart_dl/{dl}/{suffix}'
+              fetch(raw,path)
+              with path.open('rb') as f:
+                  pointer = f.read(256).startswith(b'version https://git-lfs.github.com/spec/v1')
+              if pointer:
+                  fetch(f'https://media.githubusercontent.com/media/bootcamp-team-projects/smart_dl/{dl}/{suffix}',path)
+              assert path.stat().st_size > 100000, f'Invalid weight file {name}'
+              print('WEIGHT',name,path.stat().st_size,hashlib.sha256(path.read_bytes()).hexdigest(),flush=True)
+          code = root/'quality_model.py'
+          fetch(f'https://raw.githubusercontent.com/bootcamp-team-projects/smart_web/{web}/dl_server/quality_model.py',code)
+          spec = importlib.util.spec_from_file_location('quality_model',code)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          model = module.QualityModel(models)
+          import collections, random, subprocess, xml.etree.ElementTree as ET, csv, shutil
+          from PIL import ImageOps
+          import numpy as np
+          from transformers import AutoProcessor, CLIPModel
+          torch.set_num_threads(2)
+          out=pathlib.Path('apple-public-eval')
+          out.mkdir(exist_ok=True)
+          repo='https://github.com/zijianchen98/Fruit-freshness-detection-dataset.git'
+          source=root/'data'
+          subprocess.run(['git','clone','--depth','1',repo,str(source)],check=True)
+          revision=subprocess.check_output(['git','-C',str(source),'rev-parse','HEAD'],text=True).strip()
+          print('DATA_SOURCE',repo,revision,flush=True)
+          classes={'fresh_apple':'A','normal_apple':'B','rotten_apple':'C'}
+          groups=collections.defaultdict(list)
+          image_index={p.stem:p for p in (source/'JPEGImages').rglob('*') if p.suffix.lower() in ('.jpg','.jpeg','.png')}
+          for p in sorted((source/'Annotations').rglob('*.xml')):
+              x=ET.parse(p).getroot()
+              labels={o.findtext('name','').strip().lower() for o in x.findall('object')}
+              if len(labels)!=1: continue
+              label=next(iter(labels))
+              kind=classes.get(label)
+              if not kind:
+                  if label.endswith('_banana'): kind='banana'
+                  elif label.endswith('_orange'): kind='orange'
+                  else: continue
+              f=image_index.get(p.stem)
+              if f: groups[kind].append((f,label))
+          print('CANDIDATES', {k:len(v) for k,v in groups.items()},flush=True)
+          rng=random.Random(20270102)
+          manifest=[]
+          fingerprints=[]
+          def fingerprint(im):
+              a=np.asarray(im.convert('L').resize((9,8)))
+              return (a[:,1:]>a[:,:-1]).flatten()
+          for kind in ['A','B','C','banana','orange']:
+              candidates=groups[kind]
+              mid=len(candidates)//2
+              for split,pool in [('calibration',candidates[:mid]),('test',candidates[mid:])]:
+                  pool=list(pool); rng.shuffle(pool)
+                  got=0
+                  for f,label in pool:
+                      try:
+                          im=ImageOps.exif_transpose(Image.open(f)).convert('RGB')
+                          fp=fingerprint(im)
+                      except Exception: continue
+                      if any(np.count_nonzero(fp!=prev)<=5 for prev in fingerprints): continue
+                      fingerprints.append(fp)
+                      dst=out/split/kind/f.name
+                      dst.parent.mkdir(parents=True,exist_ok=True)
+                      shutil.copyfile(f,dst)
+                      manifest.append(dict(split=split,kind=kind,source_label=label,photo=str(dst.relative_to(out)),source_path=str(f.relative_to(source)),sha256=hashlib.sha256(dst.read_bytes()).hexdigest()))
+                      got+=1
+                      if got==10: break
+                  assert got==10,(split,kind,got)
+          assert len(manifest)==100
+          with (out/'manifest.csv').open('w') as f:
+              w=csv.DictWriter(f,fieldnames=manifest[0]);w.writeheader();w.writerows(manifest)
+          (out/'SOURCE.txt').write_text(repo+'\n'+revision+'\nApache-2.0 repository license; original photo provenance not independently verified.\nSource freshness annotations mapped to A/B/C as proxy, not Korean commercial grades.\nFile split by sorted filename halves; near-duplicate dHash exclusion; fruit identity and training overlap unverified.\n')
+          print('DATASET_FROZEN',len(manifest),hashlib.sha256((out/'manifest.csv').read_bytes()).hexdigest(),flush=True)
+          name='openai/clip-vit-base-patch32'
+          rev='b97b0100e55e367c057773c2a614676470b0d575'
+          processor=AutoProcessor.from_pretrained(name,revision=rev)
+          clip=CLIPModel.from_pretrained(name,revision=rev,use_safetensors=True).eval()
+          prompts=['a photo of an apple fruit','a photo of a banana','a photo of an orange fruit','a photo of a pear','a photo of a tomato','a photo of a ball or toy','a photo of a household object','a photo of an empty background']
+          def infer(rows):
+              for row in rows:
+                  im=ImageOps.exif_transpose(Image.open(out/row['photo'])).convert('RGB')
+                  res=model.analyze(im)
+                  with torch.inference_mode():
+                      logits=clip(**processor(text=prompts,images=im,return_tensors='pt',padding=True)).logits_per_image[0]
+                      score=float(logits.softmax(0)[0])
+                  row.update(pred=res['model_grade'],angle=res['angle_label'],grade_conf=res['grade_confidence'],angle_conf=res['angle_confidence'],plain=res['retake_reason']=='IMAGE_TOO_PLAIN',softmax=min(res['grade_confidence'],res['angle_confidence']),clip=score,retake=res['model_decision']=='RETAKE')
+          def apple(r): return r['kind'] in classes.values()
+          def accepted(r,key,t):
+              if key=='raw': return True
+              if key=='existing': return not r['retake']
+              return not r['plain'] and r[key]>=t
+          def rates(rows,key,t):
+              a=[r for r in rows if apple(r)]; n=[r for r in rows if not apple(r)]
+              aa=[r for r in a if accepted(r,key,t)]
+              return dict(apple_accept=len(aa)/len(a),nonapple_accept=sum(accepted(r,key,t) for r in n)/len(n),grade_accuracy_all=sum(r['pred']==r['kind'] and accepted(r,key,t) for r in a)/len(a),grade_accuracy_accepted=sum(r['pred']==r['kind'] for r in aa)/len(aa) if aa else None,recall={g:sum(r['pred']==g and accepted(r,key,t) for r in a if r['kind']==g)/sum(r['kind']==g for r in a) for g in 'ABC'},confusion=[[sum(r['kind']==g and (r['pred'] if accepted(r,key,t) else 'reject')==p for r in a) for p in ['A','B','C','reject']] for g in 'ABC'])
+          cal=[r for r in manifest if r['split']=='calibration']
+          test=[r for r in manifest if r['split']=='test']
+          infer(cal)
+          thresholds={}
+          for key in ['softmax','clip']:
+              candidates=[0.0]+sorted({r[key] for r in cal})+[1.000001]
+              feasible=[(t,rates(cal,key,t)) for t in candidates if rates(cal,key,t)['apple_accept']>=.8]
+              assert feasible, 'No feasible threshold'
+              thresholds[key]=min(feasible,key=lambda x:(x[1]['nonapple_accept'],-x[1]['apple_accept'],x[0]))[0]
+          (out/'thresholds.json').write_text(json.dumps(thresholds,indent=2))
+          print('FROZEN_THRESHOLDS',thresholds,flush=True)
+          infer(test)
+          summary={k:{'threshold':t,'calibration':rates(cal,k,t),'test':rates(test,k,t)} for k,t in [('raw',0),('existing',0),*thresholds.items()]}
+          (out/'metrics.json').write_text(json.dumps(summary,indent=2))
+          with (out/'predictions.csv').open('w') as f:
+              w=csv.DictWriter(f,fieldnames=manifest[0]);w.writeheader();w.writerows(manifest)
+          lines=['# Public-photo proxy evaluation','',f'Source: {repo} @ {revision}. Source freshness labels fresh/normal/rotten mapped to A/B/C (proxy only). Calibration and test 30 apple + 20 banana/orange each. Fruit identity and overlap with training unverified; not a smartphone field trial.','', '| Method | Threshold | Apple acceptance | Non-apple acceptance | Overall proxy grade accuracy | Accepted-only grade accuracy | A recall | B recall | C recall |','|---|---:|---:|---:|---:|---:|---:|---:|---:|']
+          def pct(x): return 'N/A' if x is None else f'{x:.1%}'
+          for k,v in summary.items():
+              q=v['test']; lines.append('| '+' | '.join([k,f"{v['threshold']:.4f}",pct(q['apple_accept']),pct(q['nonapple_accept']),pct(q['grade_accuracy_all']),pct(q['grade_accuracy_accepted']),*[pct(q['recall'][g]) for g in 'ABC']])+' |')
+          lines+=['','Confusion matrices: rows A/B/C, columns A/B/C/reject.']
+          for k,v in summary.items(): lines.append(f"- {k}: {v['test']['confusion']}")
+          (out/'README.md').write_text('\n'.join(lines)+'\n')
+          print('PUBLIC_EVAL_RESULTS',json.dumps(summary),flush=True)
+          print('\n'.join(lines),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-public-eval
+          path: apple-public-eval/
+          retention-days: 7
