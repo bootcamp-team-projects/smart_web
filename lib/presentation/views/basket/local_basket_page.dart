@@ -390,7 +390,7 @@ class _EmptyBasketPanel extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              '수확 예정 사과를 선택해 먼저 담아보세요.',
+              '수확 예정 상품을 선택해 먼저 담아보세요.',
               textAlign: TextAlign.center,
               style: Theme.of(
                 context,

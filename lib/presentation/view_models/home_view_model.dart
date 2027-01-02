@@ -16,7 +16,7 @@ class HomeViewModel extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
   List<ProductModel> get featuredProducts => _featuredProducts;
-  ProductModel? get representativeProduct => _mostStockedApple(_products);
+  ProductModel? get representativeProduct => _mostStocked(_products);
 
   Future<void> load() async {
     _isLoading = true;
@@ -29,24 +29,12 @@ class HomeViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  ProductModel? _mostStockedApple(List<ProductModel> products) {
-    final appleProducts =
-        products
-            .where(
-              (product) =>
-                  product.isReservable &&
-                  (product.name.contains('사과') ||
-                      product.variety == '부사' ||
-                      product.variety == '양광'),
-            )
-            .toList()
+  ProductModel? _mostStocked(List<ProductModel> products) {
+    final reservable =
+        products.where((product) => product.isReservable).toList()
           ..sort((a, b) => b.availableKg.compareTo(a.availableKg));
 
-    if (appleProducts.isEmpty) {
-      return null;
-    }
-
-    return appleProducts.first;
+    return reservable.isEmpty ? null : reservable.first;
   }
 
   List<ProductModel> _currentMonthProducts(List<ProductModel> products) {

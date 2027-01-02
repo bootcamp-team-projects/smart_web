@@ -269,10 +269,10 @@ class _PageIntro extends StatelessWidget {
               final title = Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const _Eyebrow(text: '수확 예정 사과'),
+                  const _Eyebrow(text: '수확 예정 과일과 채소'),
                   const SizedBox(height: 8),
                   Text(
-                    '햇살을 머금은 사과를 수확 일정에 맞춰 예약하세요',
+                    '제철 과일과 채소를 수확 일정에 맞춰 예약하세요',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w900,
                       color: const Color(0xFF163B2B),
@@ -334,7 +334,7 @@ class _SummaryPanel extends StatelessWidget {
             const StatusBadge(label: '이번 수확 한눈에 보기'),
             const SizedBox(height: 16),
             _SummaryRow(
-              label: '예약 가능한 사과',
+              label: '예약 가능한 상품',
               value: '${viewModel.openSlotCount}종',
             ),
             const SizedBox(height: 10),
@@ -446,6 +446,25 @@ class _FilterBar extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          if (viewModel.produces.length > 2) ...[
+            Text('작물', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final produce in viewModel.produces)
+                  ChoiceChip(
+                    label: Text(produce),
+                    selected: viewModel.selectedProduce == produce,
+                    onSelected: (_) => viewModel.selectProduce(produce),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text('품종', style: Theme.of(context).textTheme.labelLarge),
+            const SizedBox(height: 6),
+          ],
           Wrap(
             spacing: 8,
             runSpacing: 8,
