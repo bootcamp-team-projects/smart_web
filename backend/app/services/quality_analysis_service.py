@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from io import BytesIO
+from urllib.parse import urlparse
 
 import httpx
 from fastapi import HTTPException, UploadFile
@@ -15,12 +16,37 @@ GRADE_CONFIDENCE_THRESHOLD = 0.55
 
 class QualityAnalysisService:
     def analyze(self, *, image: UploadFile | None = None, image_url: str | None = None) -> dict:
-        if settings.dl_quality_enabled and settings.dl_quality_api_url and image is not None:
-            return self._analyze_with_external_api(image=image, image_url=image_url)
-        return self._mock_result(image_url)
+        if not (settings.dl_quality_enabled and settings.dl_quality_api_url):
+            return self._mock_result(image_url)
+        if image is not None:
+            image.file.seek(0)
+            file_bytes = image.file.read()
+            image.file.seek(0)
+            file_name = image.filename or "quality-image.jpg"
+            content_type = image.content_type or "application/octet-stream"
+        else:
+            file_bytes, content_type = self._fetch_stored_image(image_url)
+            file_name = "quality-image.jpg"
+        return self._analyze_with_external_api(file_bytes, file_name, content_type, image_url=image_url)
+
+    def _fetch_stored_image(self, image_url: str | None) -> tuple[bytes, str]:
+        """우리 사진 저장소의 주소만 연다. 다른 주소를 열면 내부 서버를 들여다보는 통로가 된다."""
+        parsed = urlparse(image_url or "")
+        if parsed.scheme not in {"http", "https"} or parsed.hostname != urlparse(settings.image_upload_url).hostname:
+            raise HTTPException(status_code=400, detail="image host not allowed")
+        try:
+            with httpx.Client(timeout=settings.image_upload_timeout_seconds) as client:
+                response = client.get(image_url)
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=502, detail="image fetch failed") from exc
+        content_type = response.headers.get("content-type", "").split(";")[0].strip()
+        if response.status_code != 200 or not content_type.startswith("image/"):
+            raise HTTPException(status_code=502, detail="image fetch failed")
+        return response.content, content_type
 
     def _mock_result(self, image_url: str | None) -> dict:
         return {
+            "is_mock": True,
             "fruit_type": "apple",
             "image_url": image_url,
             "model_grade": "A",
@@ -40,12 +66,9 @@ class QualityAnalysisService:
             "image_quality": {},
         }
 
-    def _analyze_with_external_api(self, *, image: UploadFile, image_url: str | None) -> dict:
-        file_name = image.filename or "quality-image.jpg"
-        image.file.seek(0)
-        file_bytes = image.file.read()
-        image.file.seek(0)
-
+    def _analyze_with_external_api(
+        self, file_bytes: bytes, file_name: str, content_type: str, *, image_url: str | None
+    ) -> dict:
         try:
             with httpx.Client(timeout=settings.dl_quality_timeout_seconds) as client:
                 response = client.post(
@@ -54,9 +77,10 @@ class QualityAnalysisService:
                         "image": (
                             file_name,
                             BytesIO(file_bytes),
-                            image.content_type or "application/octet-stream",
+                            content_type,
                         )
                     },
+                    headers={"X-API-Key": settings.dl_quality_api_key} if settings.dl_quality_api_key else None,
                 )
         except httpx.TimeoutException as exc:
             raise HTTPException(status_code=504, detail="quality analysis timeout") from exc
@@ -78,6 +102,11 @@ class QualityAnalysisService:
         return self._normalize_result(raw_data, fallback_image_url=image_url)
 
     def _normalize_result(self, raw_data: dict, *, fallback_image_url: str | None) -> dict:
+        # 빠진 값을 좋은 점수로 채우면 잘못된 합격이 된다. 분석 실패로 처리한다.
+        required = ("model_grade", "freshness_score", "color_score", "roundness_score", "bruise_probability", "model_version")
+        if any(raw_data.get(key) is None for key in required):
+            raise HTTPException(status_code=502, detail="invalid quality analysis response")
+
         angle_confidence = self._as_float(raw_data.get("angle_confidence"))
         grade_confidence = self._as_float(raw_data.get("grade_confidence"))
 
@@ -92,13 +121,14 @@ class QualityAnalysisService:
             retake_reason = "low angle confidence"
 
         return {
+            "is_mock": False,
             "fruit_type": raw_data.get("fruit_type") or "apple",
             "image_url": fallback_image_url,
-            "model_grade": raw_data.get("model_grade", "A"),
-            "freshness_score": self._as_float(raw_data.get("freshness_score"), 91.2),
-            "color_score": self._as_float(raw_data.get("color_score"), 88.0),
-            "roundness_score": self._as_float(raw_data.get("roundness_score"), 93.5),
-            "bruise_probability": self._as_float(raw_data.get("bruise_probability"), 0.06),
+            "model_grade": raw_data["model_grade"],
+            "freshness_score": self._as_float(raw_data["freshness_score"]),
+            "color_score": self._as_float(raw_data["color_score"]),
+            "roundness_score": self._as_float(raw_data["roundness_score"]),
+            "bruise_probability": self._as_float(raw_data["bruise_probability"]),
             "model_decision": model_decision,
             "action_required": action_required,
             "angle_label": raw_data.get("angle_label"),
@@ -113,7 +143,7 @@ class QualityAnalysisService:
                 GRADE_CONFIDENCE_THRESHOLD,
             ),
             "retake_reason": retake_reason,
-            "model_version": raw_data.get("model_version", "mock-dl-v1"),
+            "model_version": raw_data["model_version"],
             "image_quality": raw_data.get("image_quality") or {},
         }
 
