@@ -13,6 +13,7 @@ import '../../widgets/brand_app_bar_title.dart';
 import '../../widgets/harvest_slot_card.dart';
 import '../../widgets/notice_box.dart';
 import '../../widgets/price_text.dart';
+import '../../widgets/produce_image.dart';
 import '../../widgets/status_badge.dart';
 
 class ProductDetailPage extends StatefulWidget {
@@ -131,17 +132,9 @@ class _PreparingDetailHero extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: AspectRatio(
               aspectRatio: isWide ? 0.95 : 1.7,
-              child: Image.network(
-                product.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: const Color(0xFFE3E9DF),
-                    child: const Center(
-                      child: Icon(Icons.image_not_supported_outlined, size: 48),
-                    ),
-                  );
-                },
+              child: ProduceImage(
+                imageUrl: product.imageUrl,
+                produce: product.produce,
               ),
             ),
           );
@@ -235,17 +228,9 @@ class _DetailHero extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: AspectRatio(
               aspectRatio: isWide ? 0.95 : 1.7,
-              child: Image.network(
-                product.imageUrl,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: const Color(0xFFE3E9DF),
-                    child: const Center(
-                      child: Icon(Icons.image_not_supported_outlined, size: 48),
-                    ),
-                  );
-                },
+              child: ProduceImage(
+                imageUrl: product.imageUrl,
+                produce: product.produce,
               ),
             ),
           );

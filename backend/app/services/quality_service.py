@@ -4,6 +4,7 @@ from fastapi import HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
 from backend.app.core.config import settings
+from backend.app.core.produce import require_apple
 from backend.app.models.procurement import ProcurementItem
 from backend.app.models.quality_inspection import QualityInspection
 from backend.app.repositories.quality_repo import QualityRepository
@@ -74,6 +75,9 @@ class QualityService:
             raise HTTPException(status_code=404, detail="procurement item not found")
         return procurement_item
 
+    def _require_apple_item(self, procurement_item: ProcurementItem) -> None:
+        require_apple(procurement_item.order_item.reservation_item.slot.product)
+
     def analyze_inspection_image(
         self,
         owner_id: int,
@@ -83,7 +87,7 @@ class QualityService:
         image_url: str | None = None,
         persist_image: bool = False,
     ) -> dict:
-        self._get_procurement_item(owner_id, procurement_item_id)
+        self._require_apple_item(self._get_procurement_item(owner_id, procurement_item_id))
 
         persisted_image_url = image_url
         file_name = None
@@ -121,6 +125,7 @@ class QualityService:
 
     def create_inspection(self, owner_id: int, payload: dict) -> dict:
         procurement_item = self._get_procurement_item(owner_id, payload["procurement_item_id"])
+        self._require_apple_item(procurement_item)
         analysis = self.quality_analysis_service.analyze(image_url=payload["image_url"])
 
         inspection = QualityInspection(
