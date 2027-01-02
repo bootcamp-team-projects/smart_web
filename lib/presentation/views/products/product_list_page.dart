@@ -160,7 +160,14 @@ class _ProductGrid extends StatelessWidget {
             crossAxisCount: columnCount,
             crossAxisSpacing: 14,
             mainAxisSpacing: 14,
-            childAspectRatio: columnCount == 1 ? 1.16 : 1.02,
+            childAspectRatio: 1.02,
+            // 한 줄에 하나일 때는 사진 높이에 글 영역을 더해 가격이 잘리지 않게 한다.
+            mainAxisExtent: columnCount == 1
+                ? (constraints.maxWidth - 32) *
+                          ((constraints.maxWidth - 32) < 520 ? 7.8 : 8.4) /
+                          16 +
+                      MediaQuery.textScalerOf(context).scale(172)
+                : null,
           ),
           itemBuilder: (context, index) {
             final product = products[index];
