@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/models/product_model.dart';
 import 'price_text.dart';
+import 'produce_image.dart';
 import 'status_badge.dart';
 
 class ProductCard extends StatelessWidget {
@@ -27,18 +28,9 @@ class ProductCard extends StatelessWidget {
               children: [
                 AspectRatio(
                   aspectRatio: isCompact ? 16 / 7.8 : 16 / 8.4,
-                  child: Image.network(
-                    product.imageUrl,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        color: const Color(0xFFE3E9DF),
-                        child: const Icon(
-                          Icons.image_not_supported_outlined,
-                          size: 40,
-                        ),
-                      );
-                    },
+                  child: ProduceImage(
+                    imageUrl: product.imageUrl,
+                    produce: product.produce,
                   ),
                 ),
                 Padding(

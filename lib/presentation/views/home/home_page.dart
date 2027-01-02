@@ -12,6 +12,7 @@ import '../../view_models/home_view_model.dart';
 import '../../widgets/app_alert_dialog.dart';
 import '../../widgets/notice_box.dart';
 import '../../widgets/product_card.dart';
+import 'produce_guide.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -1686,33 +1687,19 @@ class _VarietyCard extends StatelessWidget {
   }
 }
 
-class _StorageSection extends StatelessWidget {
+class _StorageSection extends StatefulWidget {
   const _StorageSection();
 
   @override
+  State<_StorageSection> createState() => _StorageSectionState();
+}
+
+class _StorageSectionState extends State<_StorageSection> {
+  ProduceGuide _guide = produceGuides.first;
+
+  @override
   Widget build(BuildContext context) {
-    const tips = [
-      _StorageTip(
-        icon: Icons.ac_unit_outlined,
-        title: '수령 후 냉장 보관',
-        description: '도착한 사과는 가능한 빨리 냉장 보관하면 신선도를 더 오래 유지할 수 있습니다.',
-      ),
-      _StorageTip(
-        icon: Icons.inventory_2_outlined,
-        title: '나누어 보관',
-        description: '지퍼백이나 위생팩에 나누어 담아 보관하면 수분 손실을 줄이는 데 도움이 됩니다.',
-      ),
-      _StorageTip(
-        icon: Icons.spa_outlined,
-        title: '다른 과일과 분리',
-        description: '다른 과일과 함께 두면 숙성이 빨라질 수 있어 따로 보관하는 것을 권장합니다.',
-      ),
-      _StorageTip(
-        icon: Icons.warning_amber_outlined,
-        title: '얼지 않게 주의',
-        description: '너무 낮은 온도에서 얼면 식감이 변할 수 있으니 냉동에 가까운 보관은 피해주세요.',
-      ),
-    ];
+    final tips = _guide.storage;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 44),
@@ -1759,7 +1746,7 @@ class _StorageSection extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    '수확 사과를 오래 신선하게 보관하는 방법',
+                    '${_guide.produce}, 이렇게 보관하세요',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w900,
                       color: const Color(0xFF163B2B),
@@ -1767,11 +1754,16 @@ class _StorageSection extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '사과는 수확 후 보관 방법에 따라 식감과 향이 달라질 수 있습니다. 배송 받은 뒤 아래 방법을 참고해 신선하게 즐겨보세요.',
+                    '보관 방법에 따라 식감과 향이 달라질 수 있습니다. 받은 작물을 골라 확인해보세요.',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       height: 1.55,
                       color: const Color(0xFF5F6C62),
                     ),
+                  ),
+                  const SizedBox(height: 16),
+                  ProduceGuideChips(
+                    selected: _guide,
+                    onSelected: (guide) => setState(() => _guide = guide),
                   ),
                 ],
               );
@@ -1808,22 +1800,10 @@ class _StorageSection extends StatelessWidget {
   }
 }
 
-class _StorageTip {
-  const _StorageTip({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-}
-
 class _StorageTipTile extends StatelessWidget {
   const _StorageTipTile({required this.tip});
 
-  final _StorageTip tip;
+  final GuideItem tip;
 
   @override
   Widget build(BuildContext context) {
@@ -1869,42 +1849,36 @@ class _StorageTipTile extends StatelessWidget {
   }
 }
 
-class _EnjoySection extends StatelessWidget {
+class _EnjoySection extends StatefulWidget {
   const _EnjoySection();
 
   @override
+  State<_EnjoySection> createState() => _EnjoySectionState();
+}
+
+class _EnjoySectionState extends State<_EnjoySection> {
+  ProduceGuide _guide = produceGuides.first;
+
+  @override
   Widget build(BuildContext context) {
-    const items = [
-      _EnjoyItem(
-        icon: Icons.restaurant_outlined,
-        title: '그대로 씻어 먹기',
-        description: '사과 본연의 식감과 향을 가장 잘 느낄 수 있습니다.',
-      ),
-      _EnjoyItem(
-        icon: Icons.eco_outlined,
-        title: '샐러드에 곁들이기',
-        description: '신선한 채소와 함께 먹으면 산뜻한 단맛이 살아납니다.',
-      ),
-      _EnjoyItem(
-        icon: Icons.bakery_dining_outlined,
-        title: '디저트로 즐기기',
-        description: '구운 사과, 사과파이, 요거트 토핑으로 활용하기 좋습니다.',
-      ),
-      _EnjoyItem(
-        icon: Icons.local_cafe_outlined,
-        title: '주스와 스무디',
-        description: '아침이나 간식으로 가볍게 즐기기 좋은 방법입니다.',
-      ),
-    ];
+    final items = _guide.enjoy;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 44),
       child: _HomeSectionPanel(
         icon: Icons.restaurant_outlined,
         label: '즐기는 방법',
-        title: '수확 사과를 더 맛있게 즐겨보세요',
-        description: '예약한 사과를 받은 뒤 바로 먹어도 좋고, 간단한 식사나 디저트로 활용해도 좋습니다.',
-        child: LayoutBuilder(
+        title: '${_guide.produce}, 이렇게 즐겨보세요',
+        description: '바로 먹어도 좋고, 간단한 식사나 디저트로 활용해도 좋습니다.',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ProduceGuideChips(
+              selected: _guide,
+              onSelected: (guide) => setState(() => _guide = guide),
+            ),
+            const SizedBox(height: 16),
+            LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= 920;
             if (!isWide) {
@@ -1930,6 +1904,8 @@ class _EnjoySection extends StatelessWidget {
               ],
             );
           },
+        ),
+          ],
         ),
       ),
     );
@@ -2016,22 +1992,10 @@ class _HomeSectionPanel extends StatelessWidget {
   }
 }
 
-class _EnjoyItem {
-  const _EnjoyItem({
-    required this.icon,
-    required this.title,
-    required this.description,
-  });
-
-  final IconData icon;
-  final String title;
-  final String description;
-}
-
 class _EnjoyTile extends StatelessWidget {
   const _EnjoyTile({required this.item, required this.index});
 
-  final _EnjoyItem item;
+  final GuideItem item;
   final int index;
 
   @override

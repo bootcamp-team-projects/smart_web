@@ -1,6 +1,4 @@
-// ignore_for_file: avoid_web_libraries_in_flutter, deprecated_member_use
-
-import 'dart:html' as html;
+import 'session_storage.dart';
 
 class MockAuthSession {
   MockAuthSession._();
@@ -13,8 +11,8 @@ class MockAuthSession {
   static String? role;
 
   static Future<void> restore() async {
-    final token = html.window.localStorage[_accessTokenKey];
-    final userRole = html.window.localStorage[_roleKey];
+    final token = sessionStorage[_accessTokenKey];
+    final userRole = sessionStorage[_roleKey];
     if (token == null || token.isEmpty) {
       logout();
       return;
@@ -30,10 +28,10 @@ class MockAuthSession {
     accessToken = token;
     role = userRole;
     if (token != null && token.isNotEmpty) {
-      html.window.localStorage[_accessTokenKey] = token;
+      sessionStorage[_accessTokenKey] = token;
     }
     if (userRole != null && userRole.isNotEmpty) {
-      html.window.localStorage[_roleKey] = userRole;
+      sessionStorage[_roleKey] = userRole;
     }
   }
 
@@ -41,7 +39,7 @@ class MockAuthSession {
     isLoggedIn = false;
     accessToken = null;
     role = null;
-    html.window.localStorage.remove(_accessTokenKey);
-    html.window.localStorage.remove(_roleKey);
+    sessionStorage.remove(_accessTokenKey);
+    sessionStorage.remove(_roleKey);
   }
 }

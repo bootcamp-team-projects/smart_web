@@ -7,6 +7,7 @@ import pandas as pd
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from backend.app.core.produce import require_apple
 from backend.app.models.ml_prediction import MLPrediction
 from backend.app.repositories.farm_repo import FarmRepository
 from backend.app.repositories.product_repo import ProductRepository
@@ -85,6 +86,7 @@ class MLService:
             raise HTTPException(status_code=404, detail="farm not found")
         if not product or product.farm_id != farm.farm_id:
             raise HTTPException(status_code=404, detail="product not found")
+        require_apple(product)
 
         features = payload["features"]
         model = get_ml_model()
