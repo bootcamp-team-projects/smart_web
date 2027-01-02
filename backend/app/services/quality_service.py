@@ -58,6 +58,7 @@ def serialize_quality(inspection: QualityInspection) -> dict:
         "owner_confirmed_grade": inspection.owner_confirmed_grade,
         "owner_decision": inspection.owner_decision,
         "model_version": inspection.model_version,
+        "is_mock": inspection.model_version.startswith("mock"),
         "inspected_at": inspection.inspected_at,
     }
 
@@ -127,6 +128,8 @@ class QualityService:
         procurement_item = self._get_procurement_item(owner_id, payload["procurement_item_id"])
         self._require_apple_item(procurement_item)
         analysis = self.quality_analysis_service.analyze(image_url=payload["image_url"])
+        if analysis["model_decision"] == "RETAKE":
+            raise HTTPException(status_code=422, detail="사진이 분명하지 않습니다. 사과 한 개를 가운데에 두고 다시 찍어 주세요.")
 
         inspection = QualityInspection(
             procurement_item_id=procurement_item.procurement_item_id,

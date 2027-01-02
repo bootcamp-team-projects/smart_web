@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     image_max_size_mb: int = 5
     dl_quality_enabled: bool = False
     dl_quality_api_url: str = ""
+    dl_quality_api_key: str = ""
     dl_quality_timeout_seconds: int = 20
 
     model_config = SettingsConfigDict(
